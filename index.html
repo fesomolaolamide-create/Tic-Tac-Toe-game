@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<!-- This tells the browser this is an HTML5 document -->
+<html lang="en">
+<head>
+<!-- HEAD: Settings for the page, not visible on screen -->
+<meta charset="UTF-8">
+<!-- VIEWPORT: Makes the page fit phone screens properly (Responsive) -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TIC TAC TOE - Challenge your friend!</title>
+
+<style>
+/* ===== CSS STARTS HERE - This controls how everything LOOKS ===== */
+
+/* * = Apply to EVERYTHING. Removes default spacing and stops blue tap highlight on phones */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+/* BODY: The whole page background */
+body {
+  background: #0f172a; /* Dark navy background */
+  color: white;
+  font-family: sans-serif;
+  min-height: 100vh; /* Full screen height */
+  display: flex;
+  justify-content: center; /* Center horizontally */
+  align-items: center; /* Center vertically */
+  padding: 16px;
+}
+
+/* CONTAINER: The main card that holds the game */
+.container {
+  width: 100%;
+  max-width: 420px; /* Never wider than 420px on phone */
+  background: #1e293b; /* Lighter dark card */
+  border-radius: 20px; /* Rounded corners */
+  padding: 22px 18px;
+  text-align: center;
+}
+
+/* TITLE: TIC TAC TOE */
+h1 { color: #10b981; font-size: 28px; letter-spacing: 1px; }
+
+h4 {color: #10b981; letter-spacing: 0.5px;}
+
+/* SUBTITLE: Challenge your friend! */
+.subtitle { color: #94a3b8; margin: 6px 0 18px; letter-spacing: 0.5px; font-size: 16px; }
+.subtitle span{color: white;}
+
+/* SCORES: The row holding Player X, Player O, Draws */
+.scores { display: flex; gap: 10px; margin-bottom: 18px; }
+
+/* Each score box */
+.score-box {
+  flex: 1; /* All 3 boxes share equal space */
+  background: #334155;
+  border-radius: 12px;
+  padding: 12px 4px;
+}
+/* Label inside score box e.g. "Player X" */
+.score-box span { display: block; color: #94a3b8; font-size: 13px; font-weight: bold; }
+/* Number inside score box e.g. "0" */
+.score-box b { font-size: 26px; }
+
+/* TURN TEXT: Shows whose turn it is / who won */
+#turn { color: #10b981; font-size: 20px; font-weight: bold; margin-bottom: 16px; min-height: 26px; }
+
+/* BOARD: The 3x3 grid */
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* 3 equal columns */
+  gap: 10px; /* Space between cells */
+  width: 100%;
+}
+
+/* CELL: Each of the 9 clickable boxes */
+.cell {
+  aspect-ratio: 1 / 1; /* Keeps box square */
+  background: #334155;
+  border: none;
+  border-radius: 14px;
+  font-size: clamp(42px, 14vw, 64px); /* Responsive font: small on phone, big on laptop */
+  font-weight: bold;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation; /* Removes double-tap delay on phones */
+}
+/* When you press a cell */
+.cell:active { background: #475569; }
+/* X color - blue with glow */
+.cell.x { color: black; text-shadow: 0 0 12px #38bdf8; }
+/* O color - pink with glow */
+.cell.o { color: white; text-shadow: 0 0 12px #38bdf8; }
+/* WINNING cells turn green */
+.cell.win { background: #10b981 !important; color: white !important; }
+
+/* BUTTONS: General style for all buttons */
+.btn {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 15px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 12px;
+}
+/* Green button - Restart / Vs Friend */
+.btn-green { background: #10b981; color: #022c22; }
+/* Grey button - Reset Scores / Vs Computer */
+.btn-grey { background: #475569; color: white; }
+/* Purple button - Music */
+.btn-music { background: #8b5cf6; color: white; }
+
+/* MODE ROW: Holds the 2 mode buttons side by side */
+.mode-row { display: flex; gap: 10px; margin-bottom: 16px; }
+/* Mode buttons no need extra top margin because row already get margin */
+.mode-row .btn { margin-top: 0; }
+/* ACTIVE: Green outline to show which mode you dey play now */
+.mode-row .active { outline: 3px solid white; }
+
+/* MEDIA QUERY: For tablets / laptops (768px and bigger) */
+@media (min-width: 768px) {
+  .container { max-width: 480px; padding: 28px; } /* Slightly wider card */
+  h1 { font-size: 34px; } /* Bigger title */
+}
+
+</style>
+</head>
+
+<body>
+<!-- BODY: Everything the user SEES -->
+
+<div class="container">
+  <h1>TIC TAC TOE</h1>
+  <h4>Built And Design By SamTech. <br>You Can Chat Up For More: 07070827245</h4>
+  <p class="subtitle">Challenge Your Friend! <span>And Computer!</span></p>
+
+  <!-- MODE BUTTONS: Choose how you want to play -->
+  <div class="mode-row">
+    <!-- Vs Friend: 2 players on same phone -->
+    <button id="friendBtn" class="btn btn-green active" onclick="setMode('friend')">👥 Vs Friend</button>
+    <!-- Vs Computer: You vs AI -->
+    <button id="aiBtn" class="btn btn-grey" onclick="setMode('ai')">🤖 Vs Computer</button>
+  </div>
+
+  <!-- SCORE BOARD -->
+  <div class="scores">
+    <!-- Player X score, id="labelX" lets JS change name to "You (X)" in AI mode -->
+    <div class="score-box"><span id="labelX">Player X</span><b id="scoreX">0</b></div>
+    <!-- Player O score, id="labelO" lets JS change name to "Computer (O)" in AI mode -->
+    <div class="score-box"><span id="labelO">Player O</span><b id="scoreO">0</b></div>
+    <!-- Draws score -->
+    <div class="score-box"><span>Draws</span><b id="scoreDraw">0</b></div>
+  </div>
+
+  <!-- Shows "Player X's Turn" / "Your Turn" / "You Win!" / "It's a Draw!" -->
+  <p id="turn">Player X's Turn</p>
+
+  <!-- THE GAME BOARD - 9 empty buttons -->
+  <div class="board" id="board">
+    <button class="cell"></button>
+    <button class="cell"></button>
+    <button class="cell"></button>
+    <button class="cell"></button>
+    <button class="cell"></button>
+    <button class="cell"></button>
+    <button class="cell"></button>
+    <button class="cell"></button>
+    <button class="cell"></button>
+  </div>
+
+  <!-- BUTTONS -->
+  <!-- Restart: Clears board only, keeps scores -->
+  <button class="btn btn-green" onclick="restartGame()">Restart Game</button>
+  <!-- Reset: Clears board AND scores -->
+  <button class="btn btn-grey" onclick="resetScores()">Reset Scores</button>
+  <!-- Music: Play / Pause background music -->
+  <button class="btn btn-music" id="musicBtn" onclick="toggleMusic()">▶ Play Music</button>
+</div>
+
+<!-- MUSIC: Hidden audio player, loops forever -->
+<!-- Put a file called music.mp3 in the same folder -->
+<audio id="bgMusic" loop>
+  <source src="music.mp3" type="audio/mpeg">
+</audio>
+        
+<script>
+// ===== JAVASCRIPT STARTS HERE - This controls how the game WORKS =====
+
+// Get all 9 cells from the page
+const cells = document.querySelectorAll('.cell');
+// Get the turn text element
+const turnText = document.getElementById('turn');
+
+// GAME STATE VARIABLES
+let currentPlayer = 'X'; // Who dey play now
+let gameActive = true; // If false, no one can click anymore
+let scores = { X: 0, O: 0, Draw: 0 }; // Keeps track of scores
+let gameMode = 'friend'; // Game mode: 'friend' = 2 players, 'ai' = You vs Computer
+let starter = 'X'; // Who go start the next game. E go switch every game: X, O, X, O...
+
+// ALL 8 WAYS TO WIN
+const winLines = [
+  [0,1,2],[3,4,5],[6,7,8], // 3 Rows
+  [0,3,6],[1,4,7],[2,5,8], // 3 Columns
+  [0,4,8],[2,4,6] // 2 Diagonals
+];
+
+// WHEN A HUMAN CLICKS A CELL
+cells.forEach(cell => {
+  cell.addEventListener('click', () => {
+    // 1. If cell already has X/O or game is over, do nothing
+    if (cell.textContent !== '' || !gameActive) return;
+    // 1b. If na Vs Computer and na computer turn (O), block you from clicking
+    if (gameMode === 'ai' && currentPlayer === 'O') return;
+    // 2. Play the move - use same function computer go use
+    playMove(cell);
+  });
+});
+
+// FUNCTION: Play one move - used by BOTH human and computer
+// This na the FIX: before, computer dey use click(), but click() dey block computer. Now both use playMove(), so computer no go block again.
+function playMove(cell) {
+  // 1. Put X or O in the cell
+  cell.textContent = currentPlayer;
+  // 2. Add color class: 'x' = blue, 'o' = pink
+  cell.classList.add(currentPlayer.toLowerCase());
+
+  // 3. Check if someone won
+  let winnerLine = checkWin();
+  if (winnerLine) {
+    // Highlight the 3 winning cells in green
+    winnerLine.forEach(i => cells[i].classList.add('win'));
+    // Show winner message
+    if (gameMode === 'ai') {
+      // In AI mode, show "You Win" or "Computer Wins"
+      turnText.textContent = currentPlayer === 'X' ? 'You Win! 🎉' : 'Computer Wins! 🤖';
+    } else {
+      // In Friend mode, show "Player X Wins" or "Player O Wins"
+      turnText.textContent = `Player ${currentPlayer} Wins! 🎉`;
+    }
+    // Add 1 to winner's score
+    scores[currentPlayer]++;
+    updateScores();
+    gameActive = false; // Stop the game
+    return;
+  }
+
+  // 4. Check if it's a Draw (all cells filled, no winner)
+  if ([...cells].every(c => c.textContent !== '')) {
+    turnText.textContent = "It's a Draw!";
+    scores.Draw++;
+    updateScores();
+    gameActive = false;
+    return;
+  }
+
+  // 5. If no winner and no draw, switch player: X -> O, O -> X
+  currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+  // 6. Update the turn text (shows "Your Turn" or "Computer's Turn" in AI mode)
+  updateTurnText();
+
+  // 7. If na Vs Computer and na O turn, make computer play after 0.5 seconds
+  // setTimeout = wait small time so e look like computer dey think
+  if (gameMode === 'ai' && gameActive && currentPlayer === 'O') {
+    setTimeout(computerMove, 500);
+  }
+}
+
+// FUNCTION: Update the turn text depending on mode
+function updateTurnText() {
+  if (gameMode === 'ai') {
+    // In AI mode: X = You, O = Computer
+    turnText.textContent = currentPlayer === 'X' ? "Your Turn (X)" : "Computer's Turn...";
+  } else {
+    // In Friend mode: Show normal Player X / Player O
+    turnText.textContent = `Player ${currentPlayer}'s Turn`;
+  }
+}
+
+// FUNCTION: Check if someone has 3 in a row
+function checkWin() {
+  for (let line of winLines) {
+    const [a,b,c] = line;
+    // If all 3 cells are same and not empty, we have a winner
+    if (cells[a].textContent && cells[a].textContent === cells[b].textContent && cells[a].textContent === cells[c].textContent) {
+      return line; // Return the winning line e.g. [0,1,2]
+    }
+  }
+  return null; // No winner yet
+}
+
+// FUNCTION: Update the numbers shown in the score boxes
+function updateScores() {
+  document.getElementById('scoreX').textContent = scores.X;
+  document.getElementById('scoreO').textContent = scores.O;
+  document.getElementById('scoreDraw').textContent = scores.Draw;
+}
+
+// FUNCTION: Clear board for a new round, keep scores, SWITCH who starts
+function restartGame() {
+  cells.forEach(c => { c.textContent = ''; c.classList.remove('x','o','win'); });
+  // SWITCH STARTER: If last game X start, this game O go start. Next game X again.
+  starter = starter === 'X' ? 'O' : 'X';
+  // But for very first game after page load, we want X to start. So we handle am below.
+  // To make first game X start: we set starter = 'O' at start, then first restart go make am 'X'. See line below.
+  // Actually simple: currentPlayer = starter
+  currentPlayer = starter;
+  gameActive = true;
+  updateTurnText(); // Show correct turn text for the mode
+  // If na Vs Computer and computer (O) go start this game, make computer play first
+  if (gameMode === 'ai' && currentPlayer === 'O') {
+    setTimeout(computerMove, 500);
+  }
+}
+
+// FUNCTION: Clear board AND reset all scores to 0, and make X start again
+function resetScores() {
+  scores = { X: 0, O: 0, Draw: 0 };
+  updateScores();
+  // Make X start again from beginning when you reset scores
+  starter = 'O'; // Because restartGame go switch am to X
+  restartGame();
+}
+
+// ===== AI SECTION - This is the Computer brain =====
+
+// FUNCTION: Change game mode when you tap Vs Friend or Vs Computer
+function setMode(mode) {
+  gameMode = mode; // Save the new mode
+  // Add green outline to the active button, remove from the other one
+  document.getElementById('friendBtn').classList.toggle('active', mode === 'friend');
+  document.getElementById('aiBtn').classList.toggle('active', mode === 'ai');
+  // Change the names on score board
+  // In AI mode: X = You, O = Computer. In Friend mode: X = Player X, O = Player O
+  document.getElementById('labelX').textContent = mode === 'ai' ? 'You (X)' : 'Player X';
+  document.getElementById('labelO').textContent = mode === 'ai' ? 'Computer (O)' : 'Player O';
+  // Reset starter so new mode go start with X
+  starter = 'O';
+  restartGame(); // Start fresh game in new mode
+}
+
+// FUNCTION: Computer makes its move
+function computerMove() {
+  if (!gameActive) return; // If game don finish, do nothing
+  let move = findBestMove(); // Ask the brain which cell to play
+  if (move !== -1) {
+    playMove(cells[move]); // FIX: Use playMove, NOT click(). Click dey block computer before.
+  }
+}
+
+// FUNCTION: Computer brain - decides the best cell to play
+function findBestMove() {
+  // 1. TRY TO WIN: If computer (O) get 2 in a row and 1 empty, play the empty one to win
+  for (let line of winLines) {
+    let [a,b,c] = line;
+    let vals = [cells[a].textContent, cells[b].textContent, cells[c].textContent];
+    // Check if 2 are O and 1 is empty
+    if (vals.filter(v => v === 'O').length === 2 && vals.includes('')) {
+      return line[vals.indexOf('')]; // Return the empty position
+    }
+  }
+  // 2. BLOCK YOU: If you (X) get 2 in a row and 1 empty, block am so you no go win
+  for (let line of winLines) {
+    let [a,b,c] = line;
+    let vals = [cells[a].textContent, cells[b].textContent, cells[c].textContent];
+    // Check if 2 are X and 1 is empty
+    if (vals.filter(v => v === 'X').length === 2 && vals.includes('')) {
+      return line[vals.indexOf('')]; // Return the empty position to block
+    }
+  }
+  // 3. TAKE CENTRE: Centre (cell 4) na the best place, take am if e free
+  if (cells[4].textContent === '') return 4;
+  // 4. RANDOM: If no win, no block, no centre, pick any empty cell randomly
+  let empty = [...cells].map((c,i) => c.textContent === '' ? i : -1).filter(i => i !== -1);
+  return empty[Math.floor(Math.random() * empty.length)];
+}
+
+// ===== MUSIC SECTION =====
+let isPlaying = false; // Is music playing? Starts as false
+
+// FUNCTION: Play / Pause music when button is clicked
+function toggleMusic() {
+  const music = document.getElementById('bgMusic'); // Get audio element
+  const btn = document.getElementById('musicBtn'); // Get music button
+  if (isPlaying) {
+    music.pause(); // Pause music
+    btn.textContent = "▶ Play Music";
+    isPlaying = false;
+  } else {
+    music.play(); // Play music
+    btn.textContent = "⏸ Pause Music";
+    isPlaying = true;
+  }
+}
+
+// ===== START: Make first game start with X =====
+// We set starter = 'O' at first, so first restartGame() go switch am to 'X'
+starter = 'O';
+currentPlayer = 'X';
+updateTurnText();
+</script>
+
+</body>
+</html>
